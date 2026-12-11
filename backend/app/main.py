@@ -1,7 +1,8 @@
 import os
 from datetime import datetime,timedelta
 from fastapi import Depends,FastAPI,Query
-from sqlalchemy import create_engine,desc,func
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import create_engine,desc,func,Column,Integer,DateTime,String,Float,Boolean
 from sqlalchemy.orm import DeclarativeBase,Session,sessionmaker
 from pydantic import BaseModel,ConfigDict
 URL=os.getenv("DATABASE_URL","sqlite:///./driver_monitor.db")
@@ -10,17 +11,10 @@ SessionLocal=sessionmaker(autoflush=False,autocommit=False,bind=engine)
 class Base(DeclarativeBase): pass
 class DriverEvent(Base):
  __tablename__="driver_events"
- id=__import__("sqlalchemy").Column(__import__("sqlalchemy").Integer,primary_key=True,index=True)
- timestamp=__import__("sqlalchemy").Column(__import__("sqlalchemy").DateTime,default=datetime.utcnow,index=True)
- source=__import__("sqlalchemy").Column(__import__("sqlalchemy").String(80),default="laptop-webcam")
- status=__import__("sqlalchemy").Column(__import__("sqlalchemy").String(24),index=True)
- ear=__import__("sqlalchemy").Column(__import__("sqlalchemy").Float,nullable=True)
- mar=__import__("sqlalchemy").Column(__import__("sqlalchemy").Float,nullable=True)
- perclos=__import__("sqlalchemy").Column(__import__("sqlalchemy").Float,nullable=True)
- eye_closed_seconds=__import__("sqlalchemy").Column(__import__("sqlalchemy").Float,nullable=True)
- yawn=__import__("sqlalchemy").Column(__import__("sqlalchemy").Boolean,default=False)
- looking_away=__import__("sqlalchemy").Column(__import__("sqlalchemy").Boolean,default=False)
- phone_detected=__import__("sqlalchemy").Column(__import__("sqlalchemy").Boolean,default=False)
+ id=Column(Integer,primary_key=True,index=True); timestamp=Column(DateTime,default=datetime.utcnow,index=True)
+ source=Column(String(80),default="laptop-webcam"); status=Column(String(24),index=True)
+ ear=Column(Float,nullable=True); mar=Column(Float,nullable=True); perclos=Column(Float,nullable=True); eye_closed_seconds=Column(Float,nullable=True)
+ yawn=Column(Boolean,default=False); looking_away=Column(Boolean,default=False); phone_detected=Column(Boolean,default=False)
 class EventIn(BaseModel):
  timestamp:datetime|None=None; source:str="laptop-webcam"; status:str
  ear:float|None=None; mar:float|None=None; perclos:float|None=None; eye_closed_seconds:float|None=None
@@ -30,6 +24,7 @@ class EventOut(EventIn):
  model_config=ConfigDict(from_attributes=True)
 Base.metadata.create_all(engine)
 app=FastAPI(title="Driver Monitoring API",version="1.0.0")
+app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000","http://localhost:5173"],allow_methods=["*"],allow_headers=["*"])
 def db_session():
  db=SessionLocal()
  try: yield db
