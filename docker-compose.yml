@@ -1,0 +1,33 @@
+services:
+ db:
+  image: mysql:8.4
+  environment:
+   MYSQL_DATABASE: driver_monitor
+   MYSQL_USER: driver
+   MYSQL_PASSWORD: driverpass
+   MYSQL_ROOT_PASSWORD: rootpass
+  volumes: [mysql_data:/var/lib/mysql]
+  healthcheck:
+   test: ["CMD","mysqladmin","ping","-h","localhost","-prootpass"]
+   interval: 5s
+   timeout: 3s
+   retries: 20
+ mqtt:
+  image: eclipse-mosquitto:2
+  ports: ["1883:1883"]
+  volumes: ["./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
+ backend:
+  build: .
+  environment:
+   DATABASE_URL: mysql+pymysql://driver:driverpass@db:3306/driver_monitor
+  ports: ["8000:8000"]
+  depends_on:
+   db: {condition: service_healthy}
+ frontend:
+  build:
+   context: ./frontend
+   args: {VITE_API_URL: "http://localhost:8000"}
+  ports: ["3000:80"]
+  depends_on: [backend]
+volumes:
+ mysql_data:
