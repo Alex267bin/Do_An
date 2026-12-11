@@ -1,0 +1,39 @@
+from collections import deque
+import time,cv2,numpy as np,mediapipe as mp
+LE=[33,160,158,133,153,144]; RE=[362,385,387,263,373,380]
+def d(a,b): return float(np.linalg.norm(np.asarray(a)-np.asarray(b)))
+def p(l,i,w,h): return np.array([l[i].x*w,l[i].y*h],dtype=float)
+def ratio(l,ids,w,h):
+ q=[p(l,i,w,h) for i in ids]; x=d(q[0],q[3]); return (d(q[1],q[5])+d(q[2],q[4]))/(2*x) if x else 0.
+def pose(l,w,h):
+ ids=[1,152,33,263,61,291]; image=np.array([p(l,i,w,h) for i in ids],dtype=float)
+ model=np.array([(0,0,0),(0,-63,-12),(-43,32,-26),(43,32,-26),(-28,-28,-24),(28,-28,-24)],dtype=float)
+ f=float(w); cam=np.array([[f,0,w/2],[0,f,h/2],[0,0,1]],dtype=float); ok,r,_=cv2.solvePnP(model,image,cam,np.zeros((4,1)))
+ return tuple(float(v) for v in cv2.RQDecomp3x3(cv2.Rodrigues(r)[0])[0]) if ok else (0.,0.,0.)
+class DriverDetector:
+ def __init__(self,ear=.21,mar=.65,closed_s=2,window=30,threshold=.6,yolo_model=""):
+  self.et,self.mt,self.cs,self.win,self.th=ear,mar,closed_s,window,threshold; self.hist=deque(); self.since=None
+  self.mesh=mp.solutions.face_mesh.FaceMesh(max_num_faces=1,refine_landmarks=True,min_detection_confidence=.5,min_tracking_confidence=.5); self.yolo=None
+  if yolo_model:
+   try:
+    from ultralytics import YOLO
+    self.yolo=YOLO(yolo_model)
+   except Exception as e: print("YOLO disabled:",e)
+ def process(self,frame):
+  now=time.monotonic(); h,w=frame.shape[:2]; r=self.mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
+  out={"face_detected":False,"ear":None,"mar":None,"perclos":0.,"eye_closed_seconds":0.,"yawn":False,"head_yaw":None,"head_pitch":None,"head_roll":None,"looking_away":False,"phone_detected":False,"status":"NO_FACE"}
+  if not r.multi_face_landmarks: self.hist.clear(); self.since=None; return out
+  l=r.multi_face_landmarks[0].landmark; ear=(ratio(l,LE,w,h)+ratio(l,RE,w,h))/2
+  mar=d(p(l,13,w,h),p(l,14,w,h))/max(1.,d(p(l,78,w,h),p(l,308,w,h))); closed=ear<self.et
+  self.hist.append((now,closed))
+  while self.hist and now-self.hist[0][0]>self.win: self.hist.popleft()
+  per=sum(v for _,v in self.hist)/max(1,len(self.hist))
+  if closed: self.since=self.since or now; duration=now-self.since
+  else: self.since=None; duration=0.
+  yaw,pitch,roll=pose(l,w,h); away=abs(yaw)>25 or abs(pitch)>25; yawn=mar>self.mt; phone=False
+  if self.yolo:
+   try: phone=any(int(c)==67 for z in self.yolo(frame,verbose=False,conf=.45) for c in z.boxes.cls.tolist())
+   except Exception: pass
+  status="DROWSY" if duration>=self.cs or per>=self.th else ("DISTRACTED" if yawn or away or phone else "NORMAL")
+  out.update(face_detected=True,ear=round(ear,4),mar=round(mar,4),perclos=round(per,4),eye_closed_seconds=round(duration,2),yawn=yawn,head_yaw=round(yaw,2),head_pitch=round(pitch,2),head_roll=round(roll,2),looking_away=away,phone_detected=phone,status=status); return out
+ def close(self): self.mesh.close()
