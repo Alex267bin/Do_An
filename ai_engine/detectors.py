@@ -69,7 +69,7 @@ class DriverDetector:
                         x1=max(0,x1); y1=max(0,y1); x2=min(w-1,x2); y2=min(h-1,y2)
                         out["phone_boxes"].append([x1,y1,x2,y2,round(conf,3)])
                         cv2.rectangle(frame,(x1,y1),(x2,y2),(0,0,255),3)
-                        label=f"PHONE {conf*100:.1f}%"
+                        label=f"PHONE IN USE {conf*100:.1f}%"
                         cv2.rectangle(frame,(x1,max(0,y1-25)),(min(w-1,x1+150),y1),(0,0,190),-1)
                         cv2.putText(frame,label,(x1+5,max(17,y1-7)),cv2.FONT_HERSHEY_SIMPLEX,.48,(255,255,255),1,cv2.LINE_AA)
                 out["phone_detected"]=bool(out["phone_boxes"])
