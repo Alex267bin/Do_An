@@ -18,7 +18,8 @@ def main():
    event=detector.process(frame); state=event["status"]; now=time.time()
    if state in ("DROWSY","DISTRACTED") and (state!=previous or now-last>5):
     event["source"]="laptop-webcam"; send_event(API_URL,client,MQTT_TOPIC,event); last=now
-   previous=state; color=(0,0,255) if state=="DROWSY" else (0,165,255) if state=="DISTRACTED else (0,200,0)
+   previous=state
+   color=(0,0,255) if state=="DROWSY" else ((0,165,255) if state=="DISTRACTED" else (0,200,0))
    cv2.putText(frame,f"{state} EAR:{event['ear']} MAR:{event['mar']}",(15,35),cv2.FONT_HERSHEY_SIMPLEX,.6,color,2)
    cv2.putText(frame,f"PERCLOS:{event['perclos']} YAWN:{event['yawn']} AWAY:{event['looking_away']} PHONE:{event['phone_detected']}",(15,68),cv2.FONT_HERSHEY_SIMPLEX,.43,(255,255,255),1)
    cv2.imshow("Driver Monitor AI",frame)
