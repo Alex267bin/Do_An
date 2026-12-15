@@ -1,1 +1,22 @@
-.venv/\n__pycache__/\n*.py[cod]\n.DS_Store\nlogs/*.csv\n
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment
+.env
+
+# PlatformIO
+.pio/
+
+# IDE
+.vscode/
+
+# macOS
+.DS_Store
+
+# Logs
+logs/*.csv
+
+# AI model
+yolov8n.pt
