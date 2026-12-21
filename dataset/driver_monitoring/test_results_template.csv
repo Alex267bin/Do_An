@@ -1,0 +1,1 @@
+run_id,test_id,test_date,code_commit,camera_id,lighting_condition,ear_threshold,mar_threshold,eye_closed_seconds_threshold,perclos_window_seconds,perclos_threshold,predicted_status,ground_truth_status,ear,mar,perclos,head_yaw,head_pitch,phone_detected,latency_ms,notes
