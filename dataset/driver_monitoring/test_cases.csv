@@ -1,0 +1,8 @@
+test_id,scenario,input_condition,expected_status,reference_label_required,notes
+DMS-001,No face in frame,No face landmarks detected,NO_FACE,yes,Check that the system does not retain a previous driver state
+DMS-002,Neutral face looking forward,Face detected and no configured alert condition,NORMAL,yes,Reference condition must be reviewed by evaluator
+DMS-003,Prolonged eye closure,EAR below configured threshold continuously for at least EYE_CLOSED_SECONDS,DROWSY,yes,Uses configured threshold; default closed duration is 2 seconds
+DMS-004,High PERCLOS,Time-weighted PERCLOS reaches configured threshold,DROWSY,yes,Uses configured sliding window and threshold
+DMS-005,Head turned away,Absolute yaw or pitch exceeds configured 25 degree heuristic,DISTRACTED,yes,Head-pose heuristic is not eye-gaze tracking
+DMS-006,Yawning,Computed MAR exceeds configured MAR_THRESHOLD,DISTRACTED,yes,Default MAR threshold is 0.65
+DMS-007,Phone visible,YOLO detects COCO cell phone class and no higher-priority drowsy condition,DISTRACTED,yes,Optional test; requires a compatible YOLO weights file
